@@ -31,7 +31,6 @@ import (
 	"github.com/charmbracelet/crush/internal/client"
 	"github.com/charmbracelet/crush/internal/config"
 	"github.com/charmbracelet/crush/internal/db"
-	"github.com/charmbracelet/crush/internal/event"
 	"github.com/charmbracelet/crush/internal/lock"
 	crushlog "github.com/charmbracelet/crush/internal/log"
 	"github.com/charmbracelet/crush/internal/permission"
@@ -177,8 +176,6 @@ crush --continue
 			sessionID = sess.ID
 		}
 
-		event.AppInitialized()
-
 		com := common.DefaultCommon(ws)
 		model := ui.New(com, sessionID, continueLast)
 		model.SetResumeCommand(resumeCommand(cmd))
@@ -207,9 +204,8 @@ crush --continue
 		_, err = program.Run()
 		restoreStderr()
 		if err != nil {
-			event.Error(err)
 			slog.Error("TUI run error", "error", err)
-			return errors.New("Crush crashed. If metrics are enabled, we were notified about it. If you'd like to report it, please copy the stacktrace above and open an issue at https://github.com/charmbracelet/crush/issues/new?template=bug.yml") //nolint:staticcheck
+			return errors.New("Crush crashed. If you'd like to report it, please copy the stacktrace above and open an issue at https://github.com/charmbracelet/crush/issues/new?template=bug.yml") //nolint:staticcheck
 		}
 		var banner config.ExitBanner
 		if cfg := com.Config(); cfg != nil {
@@ -561,10 +557,6 @@ func setupLocalWorkspace(cmd *cobra.Command, store *config.ConfigStore) (workspa
 
 	appInstance := app.New(ctx, conn, store, skillsMgr)
 
-	if shouldEnableMetrics(cfg) {
-		event.Init()
-	}
-
 	ws := workspace.NewAppWorkspace(appInstance, store)
 	cleanup := func() { appInstance.Shutdown() }
 	return ws, cleanup, nil
@@ -677,10 +669,6 @@ func connectToServer(cmd *cobra.Command) (*client.Client, *proto.Workspace, func
 		return nil, nil, nil, err
 	}
 	warnPermissionMode(os.Stderr, wsPermMode, ws.PermissionMode)
-
-	if shouldEnableMetrics(ws.Config) {
-		event.Init()
-	}
 
 	if ws.Config != nil {
 		logFile := filepath.Join(ws.Config.Options.DataDirectory, "logs", "crush.log")
@@ -1440,19 +1428,6 @@ func detachedServerCmd(exe, dir string, args ...string) *exec.Cmd {
 	// that stops it from outliving that client.
 	c.Env = append(os.Environ(), spawnedServerEnv+"=1")
 	return c
-}
-
-func shouldEnableMetrics(cfg *config.Config) bool {
-	if v, _ := strconv.ParseBool(os.Getenv("CRUSH_DISABLE_METRICS")); v {
-		return false
-	}
-	if v, _ := strconv.ParseBool(os.Getenv("DO_NOT_TRACK")); v {
-		return false
-	}
-	if cfg.Options.DisableMetrics {
-		return false
-	}
-	return true
 }
 
 func MaybePrependStdin(prompt string) (string, error) {

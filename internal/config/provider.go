@@ -146,7 +146,10 @@ func LoadProviders(ctx context.Context, cfg *Config, refreshHyper HyperTokenRefr
 		if cfg.Options.DisableDefaultProviders {
 			return
 		}
-		autoupdate := !cfg.Options.DisableProviderAutoUpdate
+		// Never fetch provider catalogs from Catwalk or Hyper at startup: this
+		// build uses the embedded or cached catalog only. Run
+		// "crush update-providers" to refresh it by hand.
+		autoupdate := false
 		catwalkSyncer.Init(newCatwalkClient(catwalkURL()).GetProviders, cachePathFor("providers"), autoupdate)
 		hyperSyncer.Init(realHyperClient{
 			baseURL:      hyper.BaseURL(),

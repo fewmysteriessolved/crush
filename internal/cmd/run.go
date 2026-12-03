@@ -13,7 +13,6 @@ import (
 	"charm.land/log/v2"
 	"github.com/charmbracelet/crush/internal/client"
 	"github.com/charmbracelet/crush/internal/config"
-	"github.com/charmbracelet/crush/internal/event"
 	"github.com/charmbracelet/crush/internal/format"
 	"github.com/charmbracelet/crush/internal/herdr"
 	"github.com/charmbracelet/crush/internal/proto"
@@ -92,15 +91,6 @@ crush run --continue "Follow up on your last response"
 			return fmt.Errorf("no prompt provided")
 		}
 
-		event.SetNonInteractive(true)
-
-		switch {
-		case sessionID != "":
-			event.SetContinueBySessionID(true)
-		case useLast:
-			event.SetContinueLastSession(true)
-		}
-
 		clientServer, store, err := clientServerMode(cmd)
 		if err != nil {
 			return err
@@ -118,8 +108,6 @@ crush run --continue "Follow up on your last response"
 			if warn := workspace.ServerVersionWarning(ws.Version); warn != "" {
 				fmt.Fprintf(os.Stderr, "warn: %s\n", warn)
 			}
-
-			event.AppInitialized()
 
 			if !ws.Config.IsConfigured() {
 				return fmt.Errorf("no providers configured - please run 'crush' to set up a provider interactively")
@@ -155,8 +143,6 @@ crush run --continue "Follow up on your last response"
 			return err
 		}
 		defer cleanup()
-
-		event.AppInitialized()
 
 		if !ws.Config().IsConfigured() {
 			return fmt.Errorf("no providers configured - please run 'crush' to set up a provider interactively")
